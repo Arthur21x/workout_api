@@ -7,6 +7,9 @@ from workout_api.categorias.models import CategoriaModel
 from workout_api.contrib.dependencies import DatabaseDependency
 from sqlalchemy.future import select
 
+from fastapi_pagination import Page, pagination_params, paginate
+from fastapi import Depends
+
 router = APIRouter()
 
 @router.post(
@@ -29,15 +32,15 @@ async def post(
     
     
 @router.get(
-    '/', 
+    '/',
     summary='Consultar todas as Categorias',
     status_code=status.HTTP_200_OK,
-    response_model=list[CategoriaOut],
+    response_model=Page[CategoriaOut],
+    dependencies=[Depends(pagination_params)]
 )
-async def query(db_session: DatabaseDependency) -> list[CategoriaOut]:
-    categorias: list[CategoriaOut] = (await db_session.execute(select(CategoriaModel))).scalars().all()
-    
-    return categorias
+async def query(db_session: DatabaseDependency) -> Page[CategoriaOut]:
+    categorias = (await db_session.execute(select(CategoriaModel))).scalars().all()
+    return paginate(categorias)
 
 
 @router.get(

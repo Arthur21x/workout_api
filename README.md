@@ -16,9 +16,9 @@ Esta é uma API de competição de crossfit chamada WorkoutAPI (isso mesmo rs, e
 
 ## Stack da API
 
-A API foi desenvolvida utilizando o `fastapi` (async), junto das seguintes libs: `alembic`, `SQLAlchemy`, `pydantic`. Para salvar os dados está sendo utilizando o `postgres`, por meio do `docker`.
+A API foi desenvolvida utilizando o `fastapi` (async), junto das seguintes libs: `alembic`, `SQLAlchemy`, `pydantic`. Para salvar os dados está sendo utilizado o `postgres`, por meio do `docker`.
 
-## Execução da API
+## Instalação dos requisitos
 
 Para executar o projeto, utilizei a [pyenv](https://github.com/pyenv/pyenv), com a versão 3.11.4 do `python` para o ambiente virtual.
 
@@ -29,6 +29,9 @@ pyenv virtualenv 3.11.4 workoutapi
 pyenv activate workoutapi
 pip install -r requirements.txt
 ```
+
+## Banco de dados com Docker
+
 Para subir o banco de dados, caso não tenha o [docker-compose](https://docs.docker.com/compose/install/linux/) instalado, faça a instalação e logo em seguida, execute:
 
 ```bash
@@ -54,22 +57,62 @@ make run
 ```
 e acesse: http://127.0.0.1:8000/docs
 
+# Paginação
+
+O projeto utiliza a biblioteca [fastapi-pagination](https://github.com/uriyyo/fastapi-pagination) para paginação dos endpoints.
+
+**ATENÇÃO:**  
+O projeto está configurado para usar a versão `0.11.4` da fastapi-pagination, pois nesta versão está disponível o `pagination_params`. Isso facilita a integração com os endpoints conforme exemplos de código do projeto.
+
+Para garantir a versão correta, utilize os comandos:
+
+```bash
+pip uninstall fastapi-pagination
+pip install fastapi-pagination==0.11.4
+```
+
+### Exemplos de uso
+
+Para adicionar paginação a um endpoint, basta importar e usar:
+
+```python
+from fastapi_pagination import Page, pagination_params, paginate
+from fastapi import Depends
+
+@router.get(
+    '/',
+    response_model=Page[CategoriaOut],
+    dependencies=[Depends(pagination_params)]
+)
+async def listar_categorias(db_session: DatabaseDependency):
+    categorias = (await db_session.execute(select(CategoriaModel))).scalars().all()
+    return paginate(categorias)
+```
+
+Agora é possível acessar:
+```
+GET /categorias?page=1&size=50
+```
+
+---
+
 # Desafio Final
-    - adicionar query parameters nos endpoints
+- Adicionar query parameters nos endpoints
+    - atleta
+        - nome
+        - cpf
+- Customizar response de retorno de endpoints
+    - get all
         - atleta
             - nome
-            - cpf
-    - customizar response de retorno de endpoints
-        - get all
-            - atleta
-                - nome
-                - centro_treinamento
-                - categoria
-    - Manipular exceção de integridade dos dados em cada módulo/tabela
-        - sqlalchemy.exc.IntegrityError e devolver a seguinte mensagem: “Já existe um atleta cadastrado com o cpf: x”
-        - status_code: 303
-    - Adicionar paginação utilizando a lib: fastapi-pagination
-        - limit e offset
+            - centro_treinamento
+            - categoria
+- Manipular exceção de integridade dos dados em cada módulo/tabela
+    - sqlalchemy.exc.IntegrityError e devolver a seguinte mensagem: “Já existe um atleta cadastrado com o cpf: x”
+    - status_code: 303
+- Adicionar paginação utilizando a lib: fastapi-pagination
+    - limit e offset
+
 # Referências
 
 FastAPI: https://fastapi.tiangolo.com/
